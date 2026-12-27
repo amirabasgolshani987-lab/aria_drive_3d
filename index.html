@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>دنیای بلوکی | Blocklands</title>
+<style>
+:root{--panel:#17231eeF;--line:#ffffff2b;--gold:#e5b94f;--txt:#f5f2e9}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101914;color:var(--txt);font-family:Tahoma,Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#game{position:fixed;inset:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0008;backdrop-filter:blur(8px)}
+#menu{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#0b1717a8,#101914d9),radial-gradient(ellipse at 50% 20%,#497c53,#101914);z-index:5}
+.menuBox{width:min(92vw,440px);padding:24px;text-align:center}
+.logo{font-size:clamp(28px,8vw,48px);font-weight:900;color:#f5d477;text-shadow:0 4px #76521f,0 8px 18px #0008;margin:5px 0}
+.sub{color:#d5dfd4;margin:0 0 22px;font-size:13px}
+button,select{font:inherit;color:var(--txt);background:#344d3d;border:1px solid #ffffff35;border-radius:11px;padding:12px 14px;cursor:pointer}
+button:active{transform:translateY(1px);filter:brightness(1.2)}
+.menuBtn{display:block;width:100%;margin:9px 0;font-weight:bold}
+.primary{background:linear-gradient(#d5a944,#9b702a);color:#20190c;border:0}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0}
+select{max-width:100%;background:#26382d}
+#hud{position:absolute;inset:0;pointer-events:none;display:none}
+#topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pill{background:#101b17d9;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px;text-shadow:0 1px #000}
+#stats{display:flex;gap:6px;flex-wrap:wrap}
+#hotbar{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:auto;background:#111b18c9;padding:5px;border:1px solid #fff4;border-radius:12px;max-width:96vw}
+.slot{width:48px;height:49px;display:grid;place-items:center;background:#24332c;border:2px solid #ffffff28;border-radius:7px;font-size:22px;position:relative}
+.slot small{position:absolute;bottom:1px;right:3px;font-size:9px;color:#fff}
+.slot.sel{border-color:#f5d477;box-shadow:0 0 0 2px #f5d47755}
+#actions{position:absolute;bottom:85px;right:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#actions button{width:58px;height:48px;padding:4px;background:#14251edb}
+#movePad{position:absolute;bottom:90px;left:12px;display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:42px 42px;gap:4px;pointer-events:auto}
+#movePad button{padding:0;background:#14251edb;font-size:18px}
+#movePad .up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+#toast{position:absolute;top:65px;left:50%;transform:translateX(-50%);background:#101b17e8;padding:8px 13px;border-radius:10px;font-size:12px;opacity:0;transition:opacity .2s}
+#pause{position:absolute;inset:0;display:none;place-items:center;background:#0008;pointer-events:auto}
+#pause .panel{padding:22px;width:min(88vw,340px);text-align:center}
+#help{font-size:11px;line-height:1.9;color:#cad6c9;margin-top:14px}
+@media(min-width:800px){#movePad{opacity:.55}#actions{right:22px}#hotbar .slot{width:54px;height:54px}}
+</style></head>
+<body><div id="game"><canvas id="world"></canvas>
+<div id="menu"><div class="menuBox panel">
+<div class="logo">دنیای بلوکی</div><p class="sub">یک جهان تازه برای ماجراجویی و ساختن</p>
+<button class="menuBtn primary" id="start">شروع بازی</button>
+<div class="row"><label for="mode">گیم مود:</label><select id="mode"><option value="survival">Survival بقا</option><option value="creative">Creative خلاقانه</option><option value="hardcore">Hardcore سخت</option></select></div>
+<div class="row"><label for="seed">Seed:</label><input id="seed" placeholder="تصادفی" style="width:145px;padding:11px;border-radius:10px;background:#26382d;color:white;border:1px solid #ffffff35"></div>
+<button class="menuBtn" id="continue">ادامه دنیای ذخیره‌شده</button>
+<div id="help">حرکت: WASD یا دکمه‌های موبایل · شکستن: کلیک/⛏ · ساختن: راست‌کلیک/＋<br>هر چانک ۱۶×۱۶ بلوک است؛ محدودهٔ فعال ۴×۴ چانک نگه داشته می‌شود.</div>
+</div></div>
+<div id="hud">
+<div id="topbar"><div id="stats"><div class="pill" id="modeLabel">Survival</div><div class="pill" id="health">❤  ♥ ♥ ♥ ♥</div><div class="pill" id="coords">0, 0</div></div><button id="pauseBtn" style="pointer-events:auto;padding:7px 12px">Ⅱ</button></div>
+<div id="toast"></div>
+<div id="movePad"><button class="up" data-move="up">▲</button><button class="left" data-move="left">◀</button><button class="down" data-move="down">▼</button><button class="right" data-move="right">▶</button></div>
+<div id="actions"><button id="mine">⛏</button><button id="place">＋</button><button id="jump">⬆</button></div>
+<div id="hotbar"></div>
+</div>
+<div id="pause"><div class="panel"><h2>بازی متوقف شد</h2><button class="menuBtn primary" id="resume">ادامه</button><button class="menuBtn" id="save">ذخیره دنیا</button><button class="menuBtn" id="exit">منوی اصلی</button></div></div>
+</div>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:false});
+let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const TILE=26,CHUNK=16,ACTIVE=4,ISO_X=22,ISO_Y=12;
+const BLOCKS={grass:{c:'#65a94b',side:'#477b39',top:'#79c65a',e:'🌿'},dirt:{c:'#95613d',side:'#71452e',top:'#a9754d',e:'🟫'},stone:{c:'#888f91',side:'#646b70',top:'#a8afb1',e:'⬜'},wood:{c:'#98633b',side:'#684126',top:'#bd8955',e:'🪵'},sand:{c:'#d6c17b',side:'#ad9859',top:'#ead89a',e:'🟨'},water:{c:'#398fca',side:'#24618f',top:'#55b5e8',e:'🟦'},leaves:{c:'#367b42',side:'#24552f',top:'#4b9b52',e:'🍃'}};
+const ITEMS=['grass','dirt','stone','wood','sand','leaves'];
+let game=false,paused=false,mode='survival',seed=1,world=new Map(),loaded=new Set(),mobs=[],particles=[],player={x:8,y:8,hp:5,dir:0},selected=0,inventory={grass:24,dirt:30,stone:20,wood:12,sand:10,leaves:8},keys={},touch={},last=0,day=0;
+const key=(x,y)=>x+','+y,hash=(x,y)=>{let n=Math.sin(x*127.1+y*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)};
+function terrain(x,y){let v=hash(Math.floor(x/5),Math.floor(y/5));if(v>.88)return 'water';if(v>.79)return 'sand';if(v<.08)return 'stone';return 'grass'}
+function getBlock(x,y){let k=key(x,y);if(world.has(k))return world.get(k);return terrain(x,y)}
+function setBlock(x,y,b){world.set(key(x,y),b)}
+function chunkId(cx,cy){return cx+','+cy}
+function updateChunks(){let pcx=Math.floor(player.x/CHUNK),pcy=Math.floor(player.y/CHUNK);loaded.clear();for(let y=pcy-1;y<=pcy+2;y++)for(let x=pcx-1;x<=pcx+2;x++)loaded.add(chunkId(x,y));}
+function inLoaded(x,y){return loaded.has(chunkId(Math.floor(x/CHUNK),Math.floor(y/CHUNK)))}
+function spawnMob(){if(mobs.length>=7)return;let a=Math.random()*Math.PI*2,r=5+Math.random()*12,x=Math.round(player.x+Math.cos(a)*r),y=Math.round(player.y+Math.sin(a)*r);if(inLoaded(x,y)&&getBlock(x,y)!=='water')mobs.push({x,y,type:Math.random()<.58?'zombie':'sheep',hp:2,step:0})}
+function startGame(load){if(load){try{let s=JSON.parse(localStorage.getItem('blocklands-save'));if(s){seed=s.seed;mode=s.mode;player=s.player;world=new Map(s.world);inventory=s.inventory||inventory}}catch(e){}}else{seed=Number(document.getElementById('seed').value)||Math.floor(Math.random()*999999);mode=document.getElementById('mode').value;world=new Map();player={x:8,y:8,hp:5,dir:0};inventory={grass:24,dirt:30,stone:20,wood:12,sand:10,leaves:8};mobs=[]}
+document.getElementById('modeLabel').textContent=mode.toUpperCase();document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';game=true;paused=false;document.getElementById('pause').style.display='none';updateChunks();buildHotbar();toast('جهان آماده است!');}
+function save(){localStorage.setItem('blocklands-save',JSON.stringify({seed,mode,player,world:[...world],inventory}));toast('دنیا ذخیره شد');}
+function buildHotbar(){let el=document.getElementById('hotbar');el.innerHTML='';ITEMS.forEach((b,i)=>{let d=document.createElement('div');d.className='slot'+(i===selected?' sel':'');d.innerHTML=BLOCKS[b].e+'<small>'+ (mode==='creative'?'∞':inventory[b]||0)+'</small>';d.onclick=()=>{selected=i;buildHotbar()};el.appendChild(d)})}
+function toast(t){let e=document.getElementById('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.style.opacity=0,1500)}
+function iso(x,y){return {x:W/2+(x-player.x-y+player.y)*ISO_X,y:H/2+(x-player.x+y-player.y)*ISO_Y}}
+function drawTile(x,y,b){let p=iso(x,y),z=BLOCKS[b]||BLOCKS.grass;let w=ISO_X,h=ISO_Y,depth=8;
+ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+w,p.y+h);ctx.lineTo(p.x,p.y+2*h);ctx.lineTo(p.x-w,p.y+h);ctx.closePath();ctx.fillStyle=z.top;ctx.fill();ctx.strokeStyle='#17251b33';ctx.lineWidth=.6;ctx.stroke();
+ctx.beginPath();ctx.moveTo(p.x-w,p.y+h);ctx.lineTo(p.x,p.y+2*h);ctx.lineTo(p.x,p.y+2*h+depth);ctx.lineTo(p.x-w,p.y+h+depth);ctx.closePath();ctx.fillStyle=z.side;ctx.fill();
+ctx.beginPath();ctx.moveTo(p.x+w,p.y+h);ctx.lineTo(p.x,p.y+2*h);ctx.lineTo(p.x,p.y+2*h+depth);ctx.lineTo(p.x+w,p.y+h+depth);ctx.closePath();ctx.fillStyle=z.c;ctx.fill();
+if(b==='water'){ctx.globalAlpha=.35;ctx.fillStyle='#b9eaff';ctx.fillRect(p.x-5,p.y+h-1,10,2);ctx.globalAlpha=1}
+}
+function drawEntity(e,isPlayer=false){let p=iso(e.x,e.y);ctx.save();ctx.translate(p.x,p.y+8);if(isPlayer){ctx.fillStyle='#1c2930';ctx.fillRect(-7,-17,14,18);ctx.fillStyle='#f0c39b';ctx.fillRect(-6,-27,12,11);ctx.fillStyle='#426cbd';ctx.fillRect(-7,-9,14,9)}else if(e.type==='zombie'){ctx.fillStyle='#4b9a55';ctx.fillRect(-7,-20,14,18);ctx.fillStyle='#7bc477';ctx.fillRect(-6,-29,12,10);ctx.fillStyle='#202020';ctx.fillRect(-3,-25,2,2);ctx.fillRect(3,-25,2,2)}else{ctx.fillStyle='#f2eee0';ctx.fillRect(-9,-17,18,14);ctx.fillStyle='#d5c9b0';ctx.fillRect(-7,-24,14,10);ctx.fillStyle='#333';ctx.fillRect(-4,-21,2,2);ctx.fillRect(3,-21,2,2)}ctx.restore()}
+function render(){ctx.fillStyle='#8cc5d1';ctx.fillRect(0,0,W,H);let night=(Math.sin(day)+1)/2;ctx.fillStyle=`rgba(12,24,46,${.35*(1-night)})`;ctx.fillRect(0,0,W,H);
+let minX=Math.floor(player.x-30),maxX=Math.ceil(player.x+30),minY=Math.floor(player.y-30),maxY=Math.ceil(player.y+30);
+let tiles=[];for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){if(inLoaded(x,y))tiles.push([x,y])}
+tiles.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));for(let [x,y] of tiles)drawTile(x,y,getBlock(x,y));
+for(let m of mobs)if(inLoaded(m.x,m.y))drawEntity(m);drawEntity(player,true);
+ctx.fillStyle='#fff';ctx.font='12px Tahoma';ctx.textAlign='left';ctx.fillText('Chunks: '+loaded.size+' / 16',12,H-14);
+document.getElementById('coords').textContent=Math.floor(player.x)+', '+Math.floor(player.y);
+document.getElementById('health').textContent='❤ '+('♥ '.repeat(Math.max(0,player.hp)))+('♡ '.repeat(5-Math.max(0,player.hp)));
+}
+function move(dx,dy){if(!game||paused)return;let nx=player.x+dx,ny=player.y+dy;if(getBlock(Math.floor(nx),Math.floor(ny))!=='water'){player.x=nx;player.y=ny;updateChunks()}}
+function actMine(){let x=Math.round(player.x+(keys.ArrowRight?1:0)),y=Math.round(player.y+(keys.ArrowDown?1:0));if(getBlock(x,y)==='water')return;let b=getBlock(x,y);if(mode!=='creative')inventory[b]=(inventory[b]||0)+1;setBlock(x,y,'dirt');buildHotbar();toast('بلوک شکسته شد')}
+function actPlace(){let b=ITEMS[selected];if(mode!=='creative'&&(inventory[b]||0)<=0){toast('این بلوک را نداری');return}let x=Math.round(player.x+ (player.dir===1?1:player.dir===3?-1:0)),y=Math.round(player.y+(player.dir===2?1:player.dir===0?-1:0));if(getBlock(x,y)==='water'&&b!=='water'){}setBlock(x,y,b);if(mode!=='creative')inventory[b]--;buildHotbar()}
+function tick(dt){if(!game||paused)return;let speed=(mode==='creative'?5:3.3)*dt;let dx=0,dy=0;if(keys.KeyW||keys.ArrowUp||touch.up)dy-=speed;if(keys.KeyS||keys.ArrowDown||touch.down)dy+=speed;if(keys.KeyA||keys.ArrowLeft||touch.left)dx-=speed;if(keys.KeyD||keys.ArrowRight||touch.right)dx+=speed;if(dx||dy){player.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);move(dx,dy)}day+=dt*.08;
+for(let m of mobs){m.step+=dt;if(m.type==='zombie'&&m.step>.8){m.step=0;let vx=player.x-m.x,vy=player.y-m.y,d=Math.hypot(vx,vy);if(d<8){m.x+=Math.sign(vx)*.35;m.y+=Math.sign(vy)*.35;if(d<1.2&&mode!=='creative'){player.hp-=.2;if(player.hp<=0){player.hp=0;pause(true);toast('در این دنیا شکست خوردی')}}}else if(Math.random()<.35){m.x+=Math.random()-.5;m.y+=Math.random()-.5}}else if(m.type==='sheep'&&m.step>1.6){m.step=0;m.x+=Math.random()-.5;m.y+=Math.random()-.5}}
+if(Math.random()<dt*.09)spawnMob();mobs=mobs.filter(m=>Math.hypot(m.x-player.x,m.y-player.y)<38&&m.hp>0);
+}
+function loop(t){let dt=Math.min((t-last)/1000||0,.05);last=t;tick(dt);render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function pause(v){paused=v;document.getElementById('pause').style.display=v?'grid':'none'}
+document.getElementById('start').onclick=()=>startGame(false);document.getElementById('continue').onclick=()=>{if(localStorage.getItem('blocklands-save'))startGame(true);else toast('هنوز دنیایی ذخیره نشده')};
+document.getElementById('pauseBtn').onclick=()=>pause(true);document.getElementById('resume').onclick=()=>pause(false);document.getElementById('save').onclick=save;document.getElementById('exit').onclick=()=>{save();game=false;paused=false;document.getElementById('pause').style.display='none';document.getElementById('hud').style.display='none';document.getElementById('menu').style.display='grid'};
+document.getElementById('mine').onclick=actMine;document.getElementById('place').onclick=actPlace;document.getElementById('jump').onclick=()=>toast('پرش در این نسخه نمایشی است');
+document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>touch[k]=false))});
+addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-6]$/.test(e.code)){selected=Number(e.code.slice(5))-1;buildHotbar()}if(e.code==='Escape'&&game)pause(!paused);if(e.code==='Space'){e.preventDefault();actMine()}if(e.code==='KeyE')actPlace()});
+addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();actPlace()});canvas.addEventListener('pointerdown',e=>{if(!game||paused)return;if(e.button===2)actPlace();else actMine()});
+})();
+</script></body></html>
